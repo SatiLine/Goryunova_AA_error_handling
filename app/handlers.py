@@ -7,7 +7,8 @@ from app.schemas import ProblemDetails, ValidationErrorDetail
 from app.schemas import ErrorResponse
 from app.logging_config import log_error
 import asyncio
-
+import traceback
+from starlette.requests import Request
 
 async def custom_exception_a_handler(request: Request, exc: CustomExceptionA):
     await log_error(request, exc, exc.status_code)
@@ -30,24 +31,23 @@ async def custom_exception_b_handler(request: Request, exc: CustomExceptionB):
         status_code=exc.status_code,
         content=ErrorResponse(
             status_code=exc.status_code,
-            error_type="CustomBError",
+            error_type=type(exc).__name__,
             message=exc.message,
             details=None
         ).model_dump()
     )
 
-
 async def global_exception_handler(request: Request, exc: Exception):
-    await log_error(request, exc, 500)
+    await log_error(request, exc, status_code=500)
 
     return JSONResponse(
         status_code=500,
-        content=ErrorResponse(
-            status_code=500,
-            error_type="InternalServerError",
-            message="Internal Server Error",
-            details=None
-        ).model_dump()
+        content={
+            "status_code": 500,
+            "error_type": "InternalServerError",
+            "message": "Unexpected internal error",
+            "details": None
+        }
     )
 
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
@@ -73,3 +73,20 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         content=problem.model_dump(),
         headers={"Content-Type": "application/problem+json"}
     )
+
+async def http_exception_handler(request: Request, exc: HTTPException):
+    await log_error(request, exc, exc.status_code)
+
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "status_code": exc.status_code,
+            "error_type": "HTTPException",
+            "message": exc.detail,
+            "details": None,
+            "request_id": getattr(request.state, "request_id", None)
+        }
+    )
+
+def get_request_id(request: Request):
+    return request.scope.get("request_id")
