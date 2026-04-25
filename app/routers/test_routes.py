@@ -1,7 +1,16 @@
 from fastapi import APIRouter
+from app.exceptions import CustomExceptionA, CustomExceptionB
 
-test_router = APIRouter(prefix="/test", tags=["Test"])
+router = APIRouter(prefix="/test", tags=["error tests"])
 
-@test_router.get("/")
-async def test():
-    return {"message": "Test endpoint works"}
+@router.get("/a/{value}")
+async def trigger_a(value: int):
+    if value < 0:
+        raise CustomExceptionA("Value cannot be negative (CustomA)", 409)
+    return {"message": f"OK, value={value}"}
+
+@router.get("/b/{item_id}")
+async def trigger_b(item_id: int):
+    if item_id > 100:
+        raise CustomExceptionB(f"Item {item_id} not found", 404)
+    return {"message": f"Item {item_id} exists"}
