@@ -86,7 +86,7 @@ async def log_error(
     """Логирует ошибку с полным контекстом запроса."""
 
     if request_id is None:
-        request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
+        request_id = getattr(request.state, "request_id", str(uuid.uuid4()))
 
     # Безопасное извлечение данных запроса
     try:
