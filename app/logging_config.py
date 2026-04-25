@@ -6,6 +6,29 @@ from fastapi import Request
 from loguru import logger
 from app.config import settings
 
+import os
+
+os.makedirs("logs", exist_ok=True)
+
+logger.remove()  # важно, чтобы не было дублей
+
+logger.add(
+    "app.log",
+    rotation="00:00",   # ежедневная ротация
+    retention="7 days", # хранение логов
+    compression="zip",  # сжатие старых логов
+    format="{time} | {level} | {message}",
+)
+
+# ротация по размеру 10 MB
+logger.add(
+    "app.log",
+    rotation="10 MB",
+    retention="7 days",
+    compression="zip",
+    format="{time} | {level} | {message}",
+)
+
 SENSITIVE_HEADERS = {
     "authorization",
     "cookie",
