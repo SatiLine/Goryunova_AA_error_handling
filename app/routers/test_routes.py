@@ -1,5 +1,6 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Request, Body
 from app.exceptions import CustomExceptionA, CustomExceptionB
+from app.logging_config import log_error
 
 router = APIRouter(prefix="/test", tags=["error tests"])
 
@@ -14,3 +15,15 @@ async def trigger_b(item_id: int):
     if item_id > 100:
         raise CustomExceptionB(f"Item {item_id} not found", 404)
     return {"message": f"Item {item_id} exists"}
+
+@router.get("/boom")
+async def boom():
+    raise RuntimeError("Unexpected internal error")
+
+@router.post("/echo")
+async def echo(request: Request, data: dict = Body(...)):
+    data["password"] = "***"
+
+    await log_error(request, data, 200)
+
+    return data
