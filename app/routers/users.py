@@ -1,8 +1,14 @@
 from fastapi import APIRouter
+from app.schemas import UserCreate
 
-router = APIRouter(prefix="/users", tags=["Users"])
+router = APIRouter(prefix="/users", tags=["users"])
 
 
-@router.get("/")
-async def get_users():
-    return {"users": ["Alice", "Bob"]}
+@router.post("/register")
+async def register(user: UserCreate):
+    # Здесь могла бы быть логика сохранения пользователя в БД
+
+    return {
+        "username": user.username,
+        "email": user.email
+    }
